@@ -331,7 +331,7 @@ export class Microservice {
   }
 
   jwtMiddleware(jwtPublicKey: string) {
-    const re = /^([a-zA-Z0-9_=]+)\.([a-zA-Z0-9_=]+)\.([a-zA-Z0-9_\-+/=]*)/;
+    const re = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
     const publicKey = fs.readFileSync(jwtPublicKey, 'utf8');
     const ms = this;
     return function jwtMiddleware(req: Request, res: Response, next: NextFunction) {

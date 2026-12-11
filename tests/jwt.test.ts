@@ -78,6 +78,39 @@ describe('test jwt middleware', () => {
       await res.json();
       expect(res.status).toBe(401);
     });
+
+    // Non regression: JWT segments are base64url encoded, so both `-` and `_` are legit chars.
+    // The regex used to detect a JWT did not allow `-` in header and payload, and such tokens were silently ignored.
+    it('must validate a jwt with "-" in the base64url encoded payload', async () => {
+      // "ž" (0xC5 0xBE) at this offset is encoded with a `-`
+      const token = jwt.sign(
+        { consumer: { id: 'a', roles: ['admin'], attr: { name: 'Matjaž', type: 'user' } } },
+        keys.serviceKey,
+        { expiresIn: 3600, algorithm: 'RS256' }
+      );
+      const [header, payload] = token.split('.');
+      // make sure the token really exercises the regression
+      expect(header).not.toContain('-');
+      expect(payload).toContain('-');
+      const res = await fetch(`http://localhost:${port}/protected`, { headers: { Authorization: `Bearer ${token}` } });
+      await res.json();
+      expect(res.status).toBe(200);
+    });
+
+    it('must validate a jwt with "-" in the base64url encoded header', async () => {
+      const token = jwt.sign(
+        { consumer: { id: 'a', roles: ['admin'], attr: { name: 'test', type: 'user' } } },
+        keys.serviceKey,
+        { expiresIn: 3600, algorithm: 'RS256', keyid: 'key-ž' }
+      );
+      const [header, payload] = token.split('.');
+      // make sure the token really exercises the regression
+      expect(header).toContain('-');
+      expect(payload).not.toContain('-');
+      const res = await fetch(`http://localhost:${port}/protected`, { headers: { Authorization: `Bearer ${token}` } });
+      await res.json();
+      expect(res.status).toBe(200);
+    });
   });
   describe('with app keys and prefix', () => {
     let server: Microservice;
